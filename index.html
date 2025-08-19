@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socket.IO Chat</title>
+    <!-- Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font "Inter" for a clean look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 600px;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+            border-radius: 1.5rem; /* Large rounded corners */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        #messages {
+            list-style-type: none;
+            margin: 0;
+            padding: 1rem;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        #messages li {
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 0.5rem;
+            word-wrap: break-word;
+            max-width: 80%;
+            position: relative;
+        }
+
+        .message-me {
+            background-color: #e2e8f0; /* bg-gray-200 */
+            align-self: flex-end;
+            margin-left: auto;
+        }
+
+        .message-other {
+            background-color: #d1fae5; /* bg-green-100 */
+            align-self: flex-start;
+            margin-right: auto;
+        }
+
+        #form {
+            background: #e5e7eb; /* bg-gray-200 */
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            border-top: 1px solid #d1d5db; /* border-gray-300 */
+        }
+
+        #input {
+            border: none;
+            padding: 0.75rem 1.25rem;
+            flex-grow: 1;
+            margin-right: 1rem;
+            border-radius: 1.5rem;
+            outline: none;
+            background-color: #f9fafb; /* bg-gray-50 */
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        #form button {
+            background: #2563eb; /* bg-blue-600 */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 1.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        #form button:hover {
+            background: #1e40af; /* bg-blue-800 */
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <!-- Chat Header -->
+    <div class="bg-blue-600 text-white p-4 text-center rounded-t-xl">
+        <h1 class="text-2xl font-bold">Real-time Chat</h1>
+        <p class="text-sm font-light mt-1" id="user-id">Your ID: Loading...</p>
+    </div>
+
+    <!-- Message List -->
+    <ul id="messages" class="flex-grow overflow-y-auto"></ul>
+
+    <!-- Message Input Form -->
+    <form id="form" action="">
+        <input id="input" autocomplete="off" placeholder="Type a message..." />
+        <button type="submit">Send</button>
+    </form>
+</div>
+
+<!-- Socket.IO Client Library -->
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    // Define a random user ID for this client.
+    const userId = Math.random().toString(36).substring(7);
+
+    // Display the user ID on the page.
+    document.getElementById('user-id').textContent = `Your ID: ${userId}`;
+
+    // Connect to the Socket.IO server.
+    // Replace 'http://localhost:3000' with your server's URL if it's hosted elsewhere.
+    const socket = io(window.location.origin);
+    
+    // Get references to the HTML elements.
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const messages = document.getElementById('messages');
+
+    // Add an event listener to the form to handle message submission.
+    form.addEventListener('submit', (e) => {
+        e.preventDefault(); // Prevent the default form submission (page reload).
+        if (input.value) {
+            // Emit a 'chat message' event to the server with the message text and user ID.
+            socket.emit('chat message', {
+                text: input.value,
+                senderId: userId
+            });
+            input.value = ''; // Clear the input field.
+        }
+    });
+
+    // Listen for incoming 'chat message' events from the server.
+    socket.on('chat message', (msg) => {
+        // Create a new list item for the message.
+        const li = document.createElement('li');
+        
+        // Check if the message was sent by the current user.
+        if (msg.senderId === userId) {
+            li.classList.add('message-me');
+            li.textContent = `You: ${msg.text}`;
+        } else {
+            li.classList.add('message-other');
+            li.textContent = `User ${msg.senderId}: ${msg.text}`;
+        }
+        
+        // Append the new message to the list.
+        messages.appendChild(li);
+        
+        // Scroll to the bottom of the message list to show the newest message.
+        messages.scrollTop = messages.scrollHeight;
+    });
+</script>
+
+</body>
+</html>
+
